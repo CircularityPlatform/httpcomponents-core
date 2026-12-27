@@ -157,6 +157,24 @@ class TestBasicMessages {
     }
 
     @Test
+    void testRequestWithEmptyFirstPathSegment() throws Exception {
+        final HttpRequest request = new BasicHttpRequest(Method.GET, "//somehost/stuff?param=value");
+        Assertions.assertThat(request.getMethod()).isEqualTo(Method.GET.name());
+        Assertions.assertThat(request.getPath()).isEqualTo("//somehost/stuff?param=value");
+        Assertions.assertThat(request.getScheme()).isNull();
+        Assertions.assertThat(request.getAuthority()).isNull();
+    }
+
+    @Test
+    void testRequestWithEmptyFirstPathSegmentAndStringMethod() throws Exception {
+        final HttpRequest request = new BasicHttpRequest("GET", "//somehost/stuff");
+        Assertions.assertThat(request.getMethod()).isEqualTo("GET");
+        Assertions.assertThat(request.getPath()).isEqualTo("//somehost/stuff");
+        Assertions.assertThat(request.getScheme()).isNull();
+        Assertions.assertThat(request.getAuthority()).isNull();
+    }
+
+    @Test
     void testRequestWithNoPath() throws Exception {
         final HttpRequest request = new BasicHttpRequest(Method.GET, new URI("http://host"));
         Assertions.assertThat(request.getMethod()).isEqualTo(Method.GET.name());
@@ -183,6 +201,25 @@ class TestBasicMessages {
         Assertions.assertThat(request.getPath()).isEqualTo("/stuff");
         Assertions.assertThat(request.getAuthority()).isEqualTo(new URIAuthority("somehost"));
         Assertions.assertThat(request.getUri()).isEqualTo(new URI("http://somehost/stuff"));
+    }
+
+    @Test
+    void testRequestWithIpv6Authority() throws Exception {
+        final BasicHttpRequest request = new BasicHttpRequest(Method.GET, new HttpHost("http", "::1", 8080), "/stuff");
+        Assertions.assertThat(request.getAuthority()).isEqualTo(new URIAuthority("::1", 8080));
+        Assertions.assertThat(request.getUri()).isEqualTo(new URI("http://[::1]:8080/stuff"));
+        Assertions.assertThat(request.getUri().getHost()).isEqualTo("[::1]");
+        Assertions.assertThat(request.getUri().getPort()).isEqualTo(8080);
+        request.setAbsoluteRequestUri(true);
+        Assertions.assertThat(request.getRequestUri()).isEqualTo("http://[::1]:8080/stuff");
+    }
+
+    @Test
+    void testRequestWithIpv6LiteralUri() throws Exception {
+        final HttpRequest request = new BasicHttpRequest(Method.GET, URI.create("http://[::1]:8080/stuff"));
+        Assertions.assertThat(request.getUri()).isEqualTo(new URI("http://[::1]:8080/stuff"));
+        final HttpRequest noPort = new BasicHttpRequest(Method.GET, new HttpHost("http", "::1", -1), "/stuff");
+        Assertions.assertThat(noPort.getUri()).isEqualTo(new URI("http://[::1]/stuff"));
     }
 
     @Test
